@@ -1,0 +1,14 @@
+{
+  "name": "digital-medicine-reminder",
+  "private": true,
+  "scripts": {
+    "start": "npm --prefix backend start",
+    "dev": "concurrently -k -n backend,frontend \"npm:dev:backend\" \"npm:dev:frontend\"",
+    "dev:backend": "npm --prefix backend run dev",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "build": "npm --prefix frontend run build"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0"
+  }
+}

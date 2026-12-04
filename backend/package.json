@@ -1,0 +1,16 @@
+{
+  "name": "medicine-reminder-backend",
+  "version": "1.0.0",
+  "description": "Digital Medicine Reminder Backend",
+  "main": "server.js",
+  "scripts": {
+    "dev": "node --watch --env-file=.env server.js",
+    "start": "node --env-file=.env server.js"
+  },
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "mongodb": "^6.12.0",
+    "mongoose": "^9.13.2"
+  }
+}
