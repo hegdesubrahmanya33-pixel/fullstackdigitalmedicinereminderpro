@@ -2,7 +2,6 @@
 import React, { useState, useEffect } from "react";
 
 const API = "/api/reminders";
-const AUTH_API = "/api/auth";
 
 const emptyForm = {
   medicineName: "",
@@ -13,154 +12,16 @@ const emptyForm = {
   active: true
 };
 
-function AuthPage({ onAuthenticate }) {
-  const [mode, setMode] = useState("login");
-  const [form, setForm] = useState({ email: "", password: "" });
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
-
-  async function handleSubmit(event) {
-    event.preventDefault();
-    setError("");
-    setLoading(true);
-
-    try {
-      const response = await fetch(`${AUTH_API}/${mode === "login" ? "login" : "signup"}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form)
-      });
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message || "Could not authenticate");
-      }
-
-      onAuthenticate(data.user);
-    } catch (requestError) {
-      setError(requestError.message || "Could not reach the server");
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  return (
-    <main className="auth-page">
-      <section className="auth-card">
-        <div className="auth-brand">
-          <span className="auth-icon" aria-hidden="true">💊</span>
-          <h1>MediReminder</h1>
-          <p>Your personal reminder dashboard</p>
-        </div>
-
-        <div className="auth-tabs" role="tablist" aria-label="Account access">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mode === "login"}
-            className={mode === "login" ? "selected" : ""}
-            onClick={() => {
-              setMode("login");
-              setError("");
-            }}
-          >
-            Sign in
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mode === "signup"}
-            className={mode === "signup" ? "selected" : ""}
-            onClick={() => {
-              setMode("signup");
-              setError("");
-            }}
-          >
-            Create account
-          </button>
-        </div>
-
-        <form onSubmit={handleSubmit}>
-          <label htmlFor="auth-email">Email</label>
-          <input
-            id="auth-email"
-            type="email"
-            autoComplete="email"
-            value={form.email}
-            onChange={event => setForm({ ...form, email: event.target.value })}
-            placeholder="you@example.com"
-            required
-          />
-
-          <label htmlFor="auth-password">Password</label>
-          <input
-            id="auth-password"
-            type="password"
-            autoComplete={mode === "login" ? "current-password" : "new-password"}
-            minLength={mode === "signup" ? 8 : undefined}
-            maxLength={128}
-            value={form.password}
-            onChange={event => setForm({ ...form, password: event.target.value })}
-            placeholder={mode === "signup" ? "At least 8 characters" : "Enter your password"}
-            required
-          />
-
-          {error && <p className="auth-error" role="alert">{error}</p>}
-
-          <button className="submit-btn" type="submit" disabled={loading}>
-            {loading
-              ? "Please wait..."
-              : mode === "login"
-                ? "Sign in"
-                : "Create account"}
-          </button>
-        </form>
-
-        <p className="auth-note">
-          {mode === "signup"
-            ? "Your reminders are private to your account."
-            : "Sign in to manage your medicine reminders."}
-        </p>
-      </section>
-    </main>
-  );
-}
-
 function App() {
   const [reminders, setReminders] = useState([]);
   const [form, setForm] = useState(emptyForm);
   const [editId, setEditId] = useState(null);
   const [message, setMessage] = useState("");
-  const [user, setUser] = useState(null);
-  const [authChecking, setAuthChecking] = useState(true);
   const [permission, setPermission] = useState(
     typeof Notification !== "undefined"
       ? Notification.permission
       : "unsupported"
   );
-
-  useEffect(() => {
-    let active = true;
-
-    async function checkSession() {
-      try {
-        const response = await fetch(`${AUTH_API}/me`);
-        if (response.ok) {
-          const data = await response.json();
-          if (active) setUser(data.user);
-        }
-      } catch {
-        if (active) setMessage("Could not connect to the server.");
-      } finally {
-        if (active) setAuthChecking(false);
-      }
-    }
-
-    checkSession();
-    return () => {
-      active = false;
-    };
-  }, []);
 
   // Load reminders from MongoDB
   async function loadReminders() {
@@ -179,26 +40,8 @@ function App() {
   }
 
   useEffect(() => {
-    if (user) {
-      loadReminders();
-    } else {
-      setReminders([]);
-    }
-  }, [user]);
-
-  async function handleLogout() {
-    try {
-      const response = await fetch(`${AUTH_API}/logout`, { method: "POST" });
-      if (!response.ok) throw new Error("Could not sign out");
-      setUser(null);
-      setReminders([]);
-      setEditId(null);
-      setForm(emptyForm);
-      setMessage("");
-    } catch (error) {
-      setMessage(error.message);
-    }
-  }
+    loadReminders();
+  }, []);
 
   // Handle form changes
   function handleChange(e) {
@@ -395,32 +238,16 @@ function App() {
     item => item.active
   ).length;
 
-  if (authChecking) {
-    return (
-      <main className="auth-page">
-        <p className="auth-loading">Loading your account...</p>
-      </main>
-    );
-  }
-
-  if (!user) {
-    return <AuthPage onAuthenticate={setUser} />;
-  }
-
   return (
     <div className="app">
 
       <header className="header">
         <div>
           <h1>💊 MediReminder</h1>
-          <p>Your personal reminder dashboard</p>
+          <p>Your shared reminder dashboard</p>
         </div>
 
         <div className="account-actions">
-          <span className="account-email">{user.email}</span>
-          <button className="logout-btn" onClick={handleLogout}>
-            Sign out
-          </button>
           <button
             className="notification-btn"
             onClick={enableNotifications}
@@ -434,7 +261,7 @@ function App() {
 
         <section className="welcome">
           <h2>Welcome to MediReminder!</h2>
-          <p>Manage your reminders in one place.</p>
+          <p>Manage reminders shared with everyone using this app.</p>
         </section>
 
         <section className="stats">
